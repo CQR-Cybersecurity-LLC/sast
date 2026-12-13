@@ -1,6 +1,6 @@
 {
   "name": "sast",
-  "version": "1.7.3",
+  "version": "1.8.6",
   "description": "Static Application Security Testing (SAST), cross-file AST taint analysis across 16+ languages, secret detection with live key validation, SCA dependency CVE scanning, IaC misconfiguration checks, CMS/web-shell detection, and security triage & remediation.",
   "author": {
     "name": "CQR Cybersecurity LLC",

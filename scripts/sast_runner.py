@@ -61,19 +61,132 @@ _BUILTIN_RULES: List[Tuple[str, str, str, re.Pattern[str], str]] = [
         "HIGH",
         "CWE-502",
         re.compile(
-            r"(?:\bpickle\.loads?\s*\(|\byaml\.load\s*\([^)]*(?!Loader\s*=\s*(?:yaml\.)?SafeLoader)|\bmarshal\.loads?\s*\(|\bunserialize\s*\()",
+            r"(?:\bpickle\.loads?\s*\(|\byaml\.load\s*\([^)]*(?!Loader\s*=\s*(?:yaml\.)?SafeLoader)|\bmarshal\.loads?\s*\(|\bunserialize\s*\(|\bObjectInputStream\b|\.readObject\s*\(|\bnode-serialize\b|\bfromXML\s*\()",
             re.IGNORECASE,
         ),
-        "Use safe deserializers such as json.loads or yaml.safe_load.",
+        "Use safe deserializers such as json.loads, yaml.safe_load, or strictly validate serialized types.",
+    ),
+    (
+        "Server-Side Request Forgery (SSRF)",
+        "HIGH",
+        "CWE-918",
+        re.compile(
+            r"(?:requests\.(?:get|post|put|delete|head|request)|urllib\.request\.urlopen|http\.client\.HTTPConnection|fetch|axios\.(?:get|post)|curl_exec)\s*\(\s*(?:f['\"]|req(?:uest)?\.(?:args|query|params|body|GET|POST)|\$_GET|\$_POST|\+\s*[A-Za-z_])",
+            re.IGNORECASE,
+        ),
+        "Validate and allowlist destination hostnames and protocols; restrict access to internal IP ranges (RFC 1918 / link-local / cloud metadata).",
+    ),
+    (
+        "Path Traversal / Arbitrary File Access",
+        "HIGH",
+        "CWE-22",
+        re.compile(
+            r"(?:open|readfile|file_get_contents|send_file|createReadStream|fs\.readFile)\s*\(\s*(?:f['\"]|req(?:uest)?\.(?:args|query|params|body|GET|POST)|\$_GET|\$_POST|\+\s*[A-Za-z_]|.*(?:\.\./|\.\.\\))",
+            re.IGNORECASE,
+        ),
+        "Sanitize file paths with basename() or resolve against an allowed base directory to prevent directory traversal.",
+    ),
+    (
+        "Server-Side Template Injection (SSTI)",
+        "CRITICAL",
+        "CWE-1336",
+        re.compile(
+            r"(?:render_template_string|jinja2\.Template|Template\([^)]*\)\.render|Twig_Template|Twig\\Environment|smarty->display)\s*\(\s*(?:f['\"]|req(?:uest)?\.(?:args|query|params|body|GET|POST)|\$_GET|\$_POST|\+\s*[A-Za-z_])",
+            re.IGNORECASE,
+        ),
+        "Do not pass untrusted user input directly into template parsing functions; use parameterized template contexts.",
+    ),
+    (
+        "XML External Entity (XXE) Injection",
+        "HIGH",
+        "CWE-611",
+        re.compile(
+            r"(?:DocumentBuilderFactory|SAXParserFactory|XMLInputFactory|xml\.etree|xml\.dom\.minidom|lxml\.etree|simplexml_load_string)\s*(?:\.newInstance\(\)|\.parse|\.fromstring|\()",
+            re.IGNORECASE,
+        ),
+        "Disable DTD external entity resolution (disallow-doctype-decl) before parsing untrusted XML.",
     ),
     (
         "Cross-Site Scripting (Dangerous DOM / Template Sink)",
         "MEDIUM",
         "CWE-79",
         re.compile(
-            r"(?:\.innerHTML\s*=|dangerouslySetInnerHTML|\bdocument\.write\s*\(|\bmark_safe\s*\()",
+            r"(?:\.innerHTML\s*=|dangerouslySetInnerHTML|\bdocument\.write\s*\(|\bmark_safe\s*\(|\bv-html\b|\bng-bind-html\b)",
         ),
         "Use textContent or context-aware HTML escaping/sanitization before rendering user data.",
+    ),
+    (
+        "Prototype Pollution",
+        "MEDIUM",
+        "CWE-1321",
+        re.compile(
+            r"(?:Object\.assign\s*\(\s*\{\}\s*,|lodash\.merge\s*\(|extend\s*\([^,]+,\s*(?:req|body|input)|\b__proto__\b|\[['\"]constructor['\"]\]|\[['\"]prototype['\"]\])",
+            re.IGNORECASE,
+        ),
+        "Freeze Object.prototype, validate property keys against a blocklist, or use Object.create(null).",
+    ),
+    (
+        "Insecure Cryptographic PRNG",
+        "LOW",
+        "CWE-338",
+        re.compile(
+            # NOTE: no trailing \b — the alternatives end in ")" or "(", and a
+            # word boundary after a non-word char never matches a following
+            # ";"/newline, which silently killed the Math.random() /
+            # random.random() cases (the two most common hits).
+            r"(?:\bMath\.random\s*\(\s*\)|\brandom\.random\s*\(\s*\)|\brandom\.randint\s*\(|\brand\s*\(\s*\)|\bmt_rand\s*\()",
+        ),
+        "Use cryptographically secure pseudo-random generators (crypto.randomBytes, secrets module) for security-sensitive tokens.",
+    ),
+    (
+        "Disabled SSL/TLS Certificate Verification",
+        "MEDIUM",
+        "CWE-295",
+        re.compile(
+            r"\b(?:verify\s*=\s*False|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*['\"]0['\"]|InsecureSkipVerify\s*:\s*true|CURLOPT_SSL_VERIFYPEER\s*,\s*(?:0|false)|rejectUnauthorized\s*:\s*false|check_hostname\s*=\s*False)\b",
+            re.IGNORECASE,
+        ),
+        "Enable SSL/TLS certificate verification in production to prevent Man-in-the-Middle (MITM) attacks.",
+    ),
+    (
+        "Permissive Cross-Origin Resource Sharing (CORS)",
+        "LOW",
+        "CWE-942",
+        re.compile(
+            r"(?:Access-Control-Allow-Origin\s*['\"]?\s*,\s*['\"]?\*|origin\s*:\s*['\"]?\*|header\s*\(\s*['\"]Access-Control-Allow-Origin:\s*\*['\"]\)|allow_origins\s*=\s*\[\s*['\"]\*['\"]\s*\])",
+            re.IGNORECASE,
+        ),
+        "Specify explicit trusted origins in Access-Control-Allow-Origin rather than wildcard '*' or reflecting request Origin.",
+    ),
+    (
+        "Open Redirect",
+        "LOW",
+        "CWE-601",
+        re.compile(
+            r"(?:res\.redirect|redirect\s*\(|header\s*\(\s*['\"]Location:)\s*(?:req\.(?:query|params)|request\.(?:args|GET)|\$_GET)\b",
+            re.IGNORECASE,
+        ),
+        "Validate redirect targets against an allowlist of permitted internal URLs.",
+    ),
+    (
+        "LDAP / XPath Injection",
+        "HIGH",
+        "CWE-90",
+        re.compile(
+            r"(?:ldap_search|ldap_bind|DirectorySearcher|xpath\.evaluate|selectNodes|selectSingleNode)\s*\([^)]*\+\s*(?:req|params|args|\$_GET)",
+            re.IGNORECASE,
+        ),
+        "Sanitize input characters or use parameterized LDAP/XPath filter builders.",
+    ),
+    (
+        "Hardcoded Database Connection String with Credentials",
+        "HIGH",
+        "CWE-259",
+        re.compile(
+            r"\b(?:postgres|mysql|mongodb|redis|amqp):\/\/[^:\s]+:[^@\s]{3,}@[a-zA-Z0-9.\-_]+",
+            re.IGNORECASE,
+        ),
+        "Store database connection credentials in environment variables or a secrets manager.",
     ),
     (
         "Hardcoded Cloud Access Key",
@@ -87,7 +200,7 @@ _BUILTIN_RULES: List[Tuple[str, str, str, re.Pattern[str], str]] = [
         "HIGH",
         "CWE-798",
         re.compile(
-            r"(?:\bsk-(?:ant|proj|live)-[A-Za-z0-9\-_]{32,}\b|\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{50,}\b|\bAIza[0-9A-Za-z\-_]{35}\b|-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----)"
+            r"(?:\bsk-(?:ant|proj|live)-[A-Za-z0-9\-_]{32,}\b|\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{50,}\b|\bAIza[0-9A-Za-z\-_]{35}\b|\bxox[baprs]-[0-9]{10,13}-[0-9]{10,13}-[A-Za-z0-9]{24,}\b|\bsk_live_[0-9a-zA-Z]{24,}\b|-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----)"
         ),
         "Remove hardcoded secret material from source control and rotate the credential.",
     ),
@@ -112,6 +225,15 @@ def _resolve_sast_cli() -> Optional[List[str]]:
     sast_bin = shutil.which("sast")
     if sast_bin:
         return [sast_bin]
+    # Check user AppData local bin directory on Windows
+    local_sast = Path.home() / "AppData" / "Local" / "sast" / "bin" / ("sast.exe" if sys.platform == "win32" else "sast")
+    if local_sast.is_file():
+        return [str(local_sast)]
+    # Check candidate repo root paths
+    for p in Path(__file__).resolve().parents:
+        cand = p / "sast_cli.py"
+        if cand.is_file():
+            return [sys.executable, str(cand)]
     try:
         probe = subprocess.run(
             [sys.executable, "-m", "sast", "self-version"],

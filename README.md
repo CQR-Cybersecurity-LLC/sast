@@ -2,6 +2,14 @@
 
 A self-contained Claude Code plugin (`sast`) that brings **SAST** directly into Claude Code via slash-command skills, subagents, and lifecycle hooks.
 
+**Current plugin version: 1.8.6** — see [CHANGELOG.md](CHANGELOG.md).
+
+> **The engine updates continuously, separately from this plugin.** The scanning
+> engine ships as dated `YYYY.MM.DD-<commit>` builds and the launcher self-updates,
+> so the engine moves even when this repo's plugin version does not. `sast --version`
+> prints the **launcher** version; the engine build is in `~/.cache/sast/bin/.version`.
+> Recent engine changes are listed in the [changelog](CHANGELOG.md#engine-releases).
+
 ## Plugin Structure
 
 ```text
@@ -10,6 +18,7 @@ sast/
 │   ├── plugin.json                  # Plugin manifest (name: "sast")
 │   ├── marketplace.json             # Marketplace manifest (name: "sast")
 │   └── icon.png                     # 1024x1024 square PNG plugin icon
+├── CHANGELOG.md                     # Plugin + engine release history
 ├── skills/
 │   ├── scan/
 │   │   └── SKILL.md                 # /sast:scan    — Full SAST + taint + secrets + IaC + SCA scan
@@ -38,13 +47,13 @@ sast/
 
 ### Install from GitHub Marketplace (Recommended)
 ```bash
-claude plugin marketplace add vulnz/sast
+claude plugin marketplace add CQR-Cybersecurity-LLC/sast
 claude plugin install sast@sast
 ```
 
 Or inside an interactive Claude Code session:
 ```text
-/plugin marketplace add vulnz/sast
+/plugin marketplace add CQR-Cybersecurity-LLC/sast
 /plugin install sast@sast
 ```
 

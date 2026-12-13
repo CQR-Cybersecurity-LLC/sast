@@ -26,9 +26,13 @@ _SECRET_PATTERNS = [
     ("API Key Prefix", re.compile(r"\bsk-(?:ant|proj|live)-[A-Za-z0-9\-_]{32,}\b")),
     ("SCM Personal Access Token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b")),
     ("Fine-Grained PAT", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{50,}\b")),
+    ("GitLab Access Token", re.compile(r"\bglpat-[A-Za-z0-9\-_]{20,}\b")),
     ("Workspace Bot Token", re.compile(r"\bxox[baprs]-[0-9]{10,13}-[0-9]{10,13}-[A-Za-z0-9]{24,}\b")),
     ("Cloud API Key", re.compile(r"\bAIza[0-9A-Za-z\-_]{35}\b")),
     ("Payment Live Key", re.compile(r"\bsk_live_[0-9a-zA-Z]{24,}\b")),
+    ("SendGrid API Key", re.compile(r"\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}\b")),
+    ("HuggingFace Access Token", re.compile(r"\bhf_[a-zA-Z0-9]{34,}\b")),
+    ("Slack Webhook URL", re.compile(r"https:\/\/hooks\.slack\.com\/services\/T[0-9A-Za-z_]+\/B[0-9A-Za-z_]+\/[0-9A-Za-z_]{24}")),
     ("Private Key Block", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----")),
 ]
 
